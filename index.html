@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>せどり管理ツール</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --primary: #FF6B35;
+    --primary-light: #FF8C5A;
+    --secondary: #2EC4B6;
+    --bg: #F5F5F5;
+    --card: #FFFFFF;
+    --text: #333333;
+    --text-sub: #888888;
+    --border: #E0E0E0;
+    --danger: #E53935;
+    --success: #43A047;
+    --profit-bg: #E8F5E9;
+    --loss-bg: #FFEBEE;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 80px;
+    font-size: 14px;
+  }
+  /* ヘッダー */
+  .header {
+    background: var(--primary);
+    color: white;
+    padding: 16px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .header h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+  .header .subtitle { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+
+  /* ボトムナビ */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    display: flex;
+    border-top: 1px solid var(--border);
+    z-index: 100;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+  }
+  .nav-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 4px 10px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-sub);
+    font-size: 10px;
+    gap: 3px;
+    transition: color 0.2s;
+  }
+  .nav-btn .icon { font-size: 22px; }
+  .nav-btn.active { color: var(--primary); }
+  .nav-btn.active .nav-label { font-weight: 700; }
+
+  /* ページ */
+  .page { display: none; padding: 12px; }
+  .page.active { display: block; }
+
+  /* カード */
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-sub);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+  }
+
+  /* サマリーカード（ダッシュボード） */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .summary-item {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 14px 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    text-align: center;
+  }
+  .summary-item .s-label { font-size: 11px; color: var(--text-sub); margin-bottom: 4px; }
+  .summary-item .s-value { font-size: 20px; font-weight: 800; color: var(--primary); }
+  .summary-item .s-unit { font-size: 11px; color: var(--text-sub); }
+  .summary-item.full { grid-column: 1 / -1; }
+  .summary-item.green .s-value { color: var(--success); }
+  .summary-item.blue .s-value { color: var(--secondary); }
+
+  /* フォーム */
+  .form-group { margin-bottom: 12px; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--text-sub); margin-bottom: 4px; display: block; }
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 15px;
+    color: var(--text);
+    background: white;
+    -webkit-appearance: none;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus, .form-select:focus { border-color: var(--primary); }
+  .form-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M6 8L0 0h12z' fill='%23888'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  .form-textarea { height: 70px; resize: none; }
+
+  /* 利益プレビュー */
+  .profit-preview {
+    background: #FFF8F5;
+    border: 1.5px solid var(--primary);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: -4px;
+    margin-bottom: 12px;
+  }
+  .profit-preview .p-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .profit-preview .p-row:last-child { margin-bottom: 0; border-top: 1px dashed var(--border); padding-top: 4px; font-weight: 700; font-size: 13px; }
+  .profit-pos { color: var(--success); }
+  .profit-neg { color: var(--danger); }
+
+  /* ボタン */
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    border-radius: 10px;
+    border: none;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn:active { opacity: 0.8; transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-secondary { background: var(--secondary); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-outline { background: white; color: var(--primary); border: 2px solid var(--primary); }
+  .btn-sm {
+    display: inline-block;
+    width: auto;
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+  .btn-success { background: var(--success); color: white; }
+
+  /* 商品リスト */
+  .item-card {
+    background: white;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border-left: 4px solid var(--primary);
+  }
+  .item-card.sold { border-left-color: var(--success); opacity: 0.7; }
+  .item-name { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .item-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tag-buy { background: #FFF3E0; color: #E65100; }
+  .tag-sell { background: #E8F5E9; color: #2E7D32; }
+  .tag-profit { background: #E3F2FD; color: #1565C0; }
+  .tag-loss { background: #FFEBEE; color: #C62828; }
+  .tag-date { background: #F3E5F5; color: #6A1B9A; }
+  .tag-platform { background: #E8EAF6; color: #283593; }
+  .item-actions { display: flex; gap: 6px; justify-content: flex-end; }
+  .item-memo { font-size: 11px; color: var(--text-sub); margin-bottom: 6px; }
+
+  /* 在庫数バッジ */
+  .stock-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: #EEE;
+    color: #555;
+  }
+
+  /* 空状態 */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-sub);
+  }
+  .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* フィルター */
+  .filter-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .filter-chip {
+    flex-shrink: 0;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: white;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text-sub);
+    transition: all 0.2s;
+  }
+  .filter-chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+  /* 統計グラフ */
+  .stat-bar-wrap { margin-bottom: 8px; }
+  .stat-bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+  .stat-bar-bg { background: var(--bg); border-radius: 4px; height: 8px; overflow: hidden; }
+  .stat-bar-fill { height: 100%; border-radius: 4px; background: var(--primary); transition: width 0.5s ease; }
+
+  /* モーダル */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 16px 30px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .modal-title { font-size: 16px; font-weight: 800; }
+  .modal-close { font-size: 22px; background: none; border: none; cursor: pointer; color: var(--text-sub); padding: 4px; }
+
+  /* トースト */
+  .toast {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #333;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 300;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* 月選択 */
+  .month-selector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .month-btn { background: none; border: 1.5px solid var(--border); border-radius: 8px; padding: 6px 14px; font-size: 14px; cursor: pointer; }
+  .month-display { font-size: 16px; font-weight: 800; min-width: 100px; text-align: center; }
+
+  /* 売上入力モーダル内 */
+  .sell-info { background: #F5F5F5; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+  .sell-info-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-sub); margin-bottom: 3px; }
+  .sell-info-row strong { color: var(--text); }
+
+  /* 商品タイプ切替 */
+  .type-toggle { display: flex; gap: 0; margin-bottom: 14px; border-radius: 10px; overflow: hidden; border: 2px solid var(--primary); }
+  .type-toggle-btn { flex: 1; padding: 10px 8px; border: none; background: white; color: var(--primary); font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+  .type-toggle-btn.active { background: var(--primary); color: white; }
+
+  /* ヒントバナー */
+  .hint-banner {
+    background: linear-gradient(135deg, #FFF8F5, #FFF3EE);
+    border: 1.5px solid #FFD4C0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: #C0501A;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hint-banner .hint-icon { font-size: 18px; flex-shrink: 0; }
+  .tag-furyo { background: #F3E5F5; color: #6A1B9A; }
+
+  /* 発送方法タブ */
+  .shipping-tabs { display: flex; gap: 0; border-radius: 8px; overflow: hidden; border: 1.5px solid var(--border); }
+  .ship-tab { flex: 1; padding: 8px 4px; border: none; background: white; color: var(--text-sub); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .ship-tab.active { background: var(--secondary); color: white; }
+
+  /* 発送方法ボタングリッド */
+  .ship-method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top:2px; }
+  .ship-method-btn {
+    padding: 7px 6px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    color: var(--text);
+    transition: all 0.15s;
+    line-height: 1.4;
+  }
+  .ship-method-btn:active { opacity: 0.7; }
+  .ship-method-btn.selected { border-color: var(--secondary); background: #E0F7F5; color: #00796B; }
+  .ship-method-btn .sm-price { display: block; font-size: 13px; font-weight: 800; color: var(--secondary); margin-top: 1px; }
+  .ship-method-btn.selected .sm-price { color: #00796B; }
+  .ship-section-label { font-size: 10px; font-weight: 700; color: var(--text-sub); text-transform: uppercase; letter-spacing: 0.5px; margin: 6px 0 3px; grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+
+<!-- ヘッダー -->
+<div class="header">
+  <h1>🛒 せどり管理ツール</h1>
+  <div class="subtitle">メルカリ対応 · 仕入れ・在庫・売上管理</div>
+</div>
+
+<!-- ページ -->
+<div id="page-dashboard" class="page active">
+  <div class="month-selector">
+    <button class="month-btn" onclick="changeMonth(-1)">◀</button>
+    <div class="month-display" id="month-display">2026年3月</div>
+    <button class="month-btn" onclick="changeMonth(1)">▶</button>
+  </div>
+  <div class="summary-grid">
+    <div class="summary-item">
+      <div class="s-label">📦 在庫数</div>
+      <div class="s-value" id="dash-stock">0</div>
+      <div class="s-unit">点</div>
+    </div>
+    <div class="summary-item blue">
+      <div class="s-label">💰 仕入れ総額</div>
+      <div class="s-value" id="dash-buy">¥0</div>
+      <div class="s-unit">（今月）</div>
+    </div>
+    <div class="summary-item">
+      <div class="s-label">🏷️ 売上総額</div>
+      <div class="s-value" id="dash-sell">¥0</div>
+      <div class="s-unit">（今月）</div>
+    </div>
+    <div class="summary-item green">
+      <div class="s-label">✨ 利益</div>
+      <div class="s-value" id="dash-profit">¥0</div>
+      <div class="s-unit">（今月）</div>
+    </div>
+    <div class="summary-item full">
+      <div class="s-label">📈 利益率</div>
+      <div class="s-value" id="dash-margin">0%</div>
+      <div class="s-unit">（今月の売上に対する利益）</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 最近の売上</div>
+    <div id="recent-sales-list"></div>
+  </div>
+</div>
+
+<div id="page-buy" class="page">
+  <div class="card">
+    <div class="card-title" id="buy-card-title">📥 商品を登録する</div>
+
+    <!-- 商品タイプ切替 -->
+    <div class="type-toggle">
+      <button class="type-toggle-btn active" id="type-btn-sedori" onclick="setItemType('sedori')">🛒 せどり商品</button>
+      <button class="type-toggle-btn" id="type-btn-furyo" onclick="setItemType('furyo')">🏠 不用品</button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">商品名 *</label>
+      <input type="text" class="form-input" id="buy-name" placeholder="例：ワイヤレスイヤホン XY-100">
+    </div>
+
+    <!-- せどり専用：仕入れ値 -->
+    <div class="form-group" id="buy-price-group">
+      <label class="form-label">仕入れ値（円）*</label>
+      <input type="number" class="form-input" id="buy-price" placeholder="0" inputmode="numeric" oninput="updateProfitPreview()">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">予定売値（円）</label>
+      <input type="number" class="form-input" id="buy-sell-estimate" placeholder="0" inputmode="numeric" oninput="updateProfitPreview()">
+    </div>
+    <div class="profit-preview" id="profit-preview">
+      <div class="p-row"><span>メルカリ手数料（10%）</span><span id="pp-fee">—</span></div>
+      <div class="p-row" id="pp-buy-row"><span>仕入れ値</span><span id="pp-buy-val">—</span></div>
+      <div class="p-row"><span>予想利益</span><span id="pp-profit" class="profit-pos">—</span></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" id="buy-qty-label">仕入れ個数</label>
+      <input type="number" class="form-input" id="buy-qty" placeholder="1" value="1" inputmode="numeric" min="1">
+    </div>
+    <div class="form-group">
+      <label class="form-label" id="buy-date-label">仕入れ日</label>
+      <input type="date" class="form-input" id="buy-date">
+    </div>
+    <div class="form-group" id="buy-place-group">
+      <label class="form-label">仕入れ場所</label>
+      <input type="text" class="form-input" id="buy-place" placeholder="例：ブックオフ新宿店、Amazon">
+    </div>
+    <div class="form-group">
+      <label class="form-label">メモ</label>
+      <textarea class="form-input form-textarea" id="buy-memo" placeholder="状態・注意点など"></textarea>
+    </div>
+    <button class="btn btn-primary" id="buy-submit-btn" onclick="addItem()">📥 仕入れを登録する</button>
+  </div>
+</div>
+
+<div id="page-stock" class="page">
+  <div class="hint-banner">
+    <span class="hint-icon">💡</span>
+    <span>商品をタップして詳細を確認。<strong>「💰 売れた！」</strong>ボタンで売上を記録できます。</span>
+  </div>
+  <div class="filter-bar" id="stock-filter-bar">
+    <div class="filter-chip active" onclick="setStockFilter('all', this)">すべて</div>
+    <div class="filter-chip" onclick="setStockFilter('stock', this)">在庫あり</div>
+    <div class="filter-chip" onclick="setStockFilter('sold', this)">売済み</div>
+    <div class="filter-chip" onclick="setStockFilter('furyo', this)">不用品</div>
+  </div>
+  <div id="stock-list"></div>
+</div>
+
+<div id="page-stats" class="page">
+  <div class="month-selector">
+    <button class="month-btn" onclick="changeMonth(-1)">◀</button>
+    <div class="month-display" id="stats-month-display">2026年3月</div>
+    <button class="month-btn" onclick="changeMonth(1)">▶</button>
+  </div>
+  <div class="card">
+    <div class="card-title">📊 今月のサマリー</div>
+    <div class="summary-grid" style="margin-bottom:0">
+      <div class="summary-item">
+        <div class="s-label">仕入れ件数</div>
+        <div class="s-value" id="st-buy-count" style="font-size:24px">0</div>
+        <div class="s-unit">件</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">売上件数</div>
+        <div class="s-value" id="st-sell-count" style="font-size:24px">0</div>
+        <div class="s-unit">件</div>
+      </div>
+      <div class="summary-item blue">
+        <div class="s-label">仕入れ総額</div>
+        <div class="s-value" id="st-buy-total">¥0</div>
+        <div class="s-unit">円</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">売上総額</div>
+        <div class="s-value" id="st-sell-total">¥0</div>
+        <div class="s-unit">円</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">手数料・送料・資材</div>
+        <div class="s-value" id="st-fee-total" style="color:#e53935">¥0</div>
+        <div class="s-unit">円</div>
+        <div id="st-fee-extra" style="font-size:10px;color:var(--text-sub);margin-top:3px"></div>
+      </div>
+      <div class="summary-item green">
+        <div class="s-label">純利益</div>
+        <div class="s-value" id="st-profit-total">¥0</div>
+        <div class="s-unit">円</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">🏆 利益Top商品（今月）</div>
+    <div id="stats-top-items"></div>
+  </div>
+  <div class="card" style="margin-bottom:0">
+    <div class="card-title">💡 データ管理</div>
+    <button class="btn btn-primary" onclick="exportAsHTML()" style="margin-bottom:8px">📲 データ込みで書き出す（渡す用）</button>
+    <button class="btn btn-outline" onclick="exportData()" style="margin-bottom:8px">📊 CSVでエクスポート</button>
+    <button class="btn" onclick="clearAllData()" style="background:#FFF0F0;color:var(--danger);border:2px solid var(--danger)">🗑️ 全データを削除</button>
+  </div>
+</div>
+
+<!-- ボトムナビ -->
+<div class="bottom-nav">
+  <button class="nav-btn active" onclick="showPage('dashboard', this)">
+    <span class="icon">🏠</span>
+    <span class="nav-label">ホーム</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('buy', this)">
+    <span class="icon">📥</span>
+    <span class="nav-label">登録</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('stock', this)">
+    <span class="icon">📦</span>
+    <span class="nav-label">在庫</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('stats', this)">
+    <span class="icon">📊</span>
+    <span class="nav-label">統計</span>
+  </button>
+</div>
+
+<!-- 売上登録モーダル -->
+<div class="modal-overlay" id="sell-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">💰 売上を記録する</div>
+      <button class="modal-close" onclick="closeSellModal()">✕</button>
+    </div>
+    <div class="sell-info" id="sell-modal-info"></div>
+    <div class="form-group">
+      <label class="form-label">実際の売値（円）*</label>
+      <input type="number" class="form-input" id="sell-price" placeholder="0" inputmode="numeric" oninput="updateSellPreview()">
+    </div>
+    <div class="form-group">
+      <label class="form-label">📦 発送方法</label>
+      <div class="shipping-tabs" id="shipping-tabs">
+        <button class="ship-tab" onclick="setShipTab('rakuraku', this)">らくらく</button>
+        <button class="ship-tab" onclick="setShipTab('yuyuu', this)">ゆうゆう</button>
+        <button class="ship-tab active" onclick="setShipTab('manual', this)">手入力</button>
+      </div>
+      <div id="shipping-method-list" style="display:none;margin-top:6px;display:none"></div>
+      <input type="number" class="form-input" id="sell-shipping" placeholder="0" inputmode="numeric" oninput="updateSellPreview()" style="margin-top:6px">
+      <div id="shipping-method-label" style="font-size:11px;color:var(--text-sub);margin-top:3px"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">🗂️ 資材費（円）<span style="font-size:11px;font-weight:400;color:var(--text-sub)">　箱・テープ・緩衝材など</span></label>
+      <input type="number" class="form-input" id="sell-material" placeholder="0" inputmode="numeric" oninput="updateSellPreview()">
+    </div>
+    <div class="profit-preview" id="sell-profit-preview">
+      <div class="p-row"><span>メルカリ手数料（10%）</span><span id="sp-fee">—</span></div>
+      <div class="p-row" id="sp-buy-row"><span>仕入れ値</span><span id="sp-buy">—</span></div>
+      <div class="p-row" id="sp-ship-row" style="display:none"><span>📦 送料</span><span id="sp-shipping">—</span></div>
+      <div class="p-row" id="sp-mat-row" style="display:none"><span>🗂️ 資材費</span><span id="sp-material">—</span></div>
+      <div class="p-row"><span>手取り利益</span><span id="sp-profit">—</span></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">売れた日</label>
+      <input type="date" class="form-input" id="sell-date">
+    </div>
+    <button class="btn btn-success" onclick="confirmSell()">✅ 売れた！記録する</button>
+  </div>
+</div>
+
+<!-- 商品詳細モーダル -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📋 商品詳細</div>
+      <button class="modal-close" onclick="closeDetailModal()">✕</button>
+    </div>
+    <div id="detail-content"></div>
+    <div id="delete-confirm-area" style="margin-top:8px">
+      <button class="btn" style="background:#FFF0F0;color:var(--danger);border:2px solid var(--danger)" onclick="showDeleteConfirm()">🗑️ この商品を削除</button>
+    </div>
+    <div id="delete-confirm-panel" style="display:none;margin-top:8px;background:#FFF0F0;border:2px solid var(--danger);border-radius:10px;padding:12px;text-align:center">
+      <div style="font-size:13px;font-weight:700;color:var(--danger);margin-bottom:10px">本当に削除しますか？<br><span style="font-weight:400;font-size:12px">この操作は元に戻せません</span></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" style="flex:1;background:white;color:var(--text);border:1.5px solid var(--border)" onclick="hideDeleteConfirm()">キャンセル</button>
+        <button class="btn btn-danger" style="flex:1" onclick="deleteItem()">削除する</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- トースト -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== データ管理 =====
+const DB_KEY = 'sedori_items_v2';
+const PRELOADED_DATA = null; // __PRELOAD_MARKER__
+let items = [];
+let currentMonth = new Date();
+let sellTargetId = null;
+let detailTargetId = null;
+let stockFilter = 'all';
+let currentItemType = 'sedori'; // 'sedori' | 'furyo'
+
+// ===== 発送方法マスタ（送料変更時はここを編集） =====
+const SHIP_METHODS = {
+  rakuraku: {
+    label: 'らくらくメルカリ便',
+    methods: [
+      { id: 'nekoposu',   name: 'ネコポス',          price: 210,  note: 'A4・厚3cm・1kg以内' },
+      { id: 'compact',    name: '宅急便コンパクト',   price: 450,  note: '専用BOX別途70円' },
+      { id: 'takuhai60',  name: '宅急便 60サイズ',    price: 750,  note: '2kg以内' },
+      { id: 'takuhai80',  name: '宅急便 80サイズ',    price: 850,  note: '5kg以内' },
+      { id: 'takuhai100', name: '宅急便 100サイズ',   price: 1050, note: '10kg以内' },
+      { id: 'takuhai120', name: '宅急便 120サイズ',   price: 1200, note: '15kg以内' },
+      { id: 'takuhai140', name: '宅急便 140サイズ',   price: 1450, note: '20kg以内' },
+      { id: 'takuhai160', name: '宅急便 160サイズ',   price: 1700, note: '25kg以内' },
+    ]
+  },
+  yuyuu: {
+    label: 'ゆうゆうメルカリ便',
+    methods: [
+      { id: 'yupacketmini',   name: 'ポストmini',           price: 160,  note: '専用封筒別途20円' },
+      { id: 'yupacketpost',   name: 'ゆうパケットポスト',   price: 215,  note: '専用箱別途65円' },
+      { id: 'yupacket',       name: 'ゆうパケット',         price: 230,  note: 'A4・厚3cm・1kg以内' },
+      { id: 'yupacketplus',   name: 'ゆうパケットプラス',   price: 455,  note: '厚7cm・専用箱別途65円' },
+      { id: 'yupack60',       name: 'ゆうパック 60',        price: 750,  note: '25kg以内' },
+      { id: 'yupack80',       name: 'ゆうパック 80',        price: 870,  note: '25kg以内' },
+      { id: 'yupack100',      name: 'ゆうパック 100',       price: 1070, note: '25kg以内' },
+      { id: 'yupack120',      name: 'ゆうパック 120',       price: 1200, note: '25kg以内' },
+      { id: 'yupack140',      name: 'ゆうパック 140',       price: 1450, note: '25kg以内' },
+    ]
+  }
+};
+
+function saveData() {
+  localStorage.setItem(DB_KEY, JSON.stringify(items));
+}
+function loadData() {
+  if (PRELOADED_DATA) {
+    // データ込みHTMLで開いた場合：埋め込みデータを使いlocalStorageにも保存
+    items = PRELOADED_DATA;
+    saveData();
+  } else {
+    const raw = localStorage.getItem(DB_KEY);
+    if (raw) items = JSON.parse(raw);
+  }
+}
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+// ===== ページ切替 =====
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'stock') renderStock();
+  if (name === 'stats') renderStats();
+}
+
+// ===== 月操作 =====
+function changeMonth(delta) {
+  currentMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + delta, 1);
+  renderAll();
+}
+function monthLabel() {
+  return `${currentMonth.getFullYear()}年${currentMonth.getMonth()+1}月`;
+}
+function isInCurrentMonth(dateStr) {
+  if (!dateStr) return false;
+  const d = new Date(dateStr);
+  return d.getFullYear() === currentMonth.getFullYear() && d.getMonth() === currentMonth.getMonth();
+}
+
+// ===== 発送方法タブ切替 =====
+function setShipTab(type, btn) {
+  document.querySelectorAll('.ship-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const listEl = document.getElementById('shipping-method-list');
+  if (type === 'manual') {
+    listEl.style.display = 'none';
+    listEl.innerHTML = '';
+  } else {
+    const data = SHIP_METHODS[type];
+    listEl.style.display = 'block';
+    listEl.innerHTML = `<div class="ship-method-grid">
+      ${data.methods.map(m => `
+        <button class="ship-method-btn" onclick="selectShipMethod(${m.price}, '${m.name}', this)">
+          ${m.name}
+          <span class="sm-price">¥${m.price.toLocaleString()}</span>
+        </button>
+      `).join('')}
+    </div>`;
+  }
+}
+
+function selectShipMethod(price, name, el) {
+  document.querySelectorAll('.ship-method-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('sell-shipping').value = price;
+  document.getElementById('shipping-method-label').textContent = `✅ ${name} ¥${price.toLocaleString()} を選択中`;
+  updateSellPreview();
+}
+
+// ===== 商品タイプ切替 =====
+function setItemType(type) {
+  currentItemType = type;
+  const isFuryo = type === 'furyo';
+  document.getElementById('type-btn-sedori').classList.toggle('active', !isFuryo);
+  document.getElementById('type-btn-furyo').classList.toggle('active', isFuryo);
+  document.getElementById('buy-price-group').style.display = isFuryo ? 'none' : '';
+  document.getElementById('buy-place-group').style.display = isFuryo ? 'none' : '';
+  document.getElementById('buy-card-title').textContent = isFuryo ? '🏠 不用品を登録する' : '📥 仕入れを登録する';
+  document.getElementById('buy-qty-label').textContent = isFuryo ? '個数' : '仕入れ個数';
+  document.getElementById('buy-date-label').textContent = isFuryo ? '登録日' : '仕入れ日';
+  document.getElementById('buy-submit-btn').textContent = isFuryo ? '🏠 不用品を登録する' : '📥 仕入れを登録する';
+  document.getElementById('pp-buy-row').style.display = isFuryo ? 'none' : '';
+  document.getElementById('buy-name').placeholder = isFuryo ? '例：古い電子レンジ、洋服まとめ' : '例：ワイヤレスイヤホン XY-100';
+  document.getElementById('buy-memo').placeholder = isFuryo ? '状態・付属品など' : '状態・注意点など';
+  updateProfitPreview();
+}
+
+// ===== 仕入れ・不用品登録 =====
+function addItem() {
+  const name = document.getElementById('buy-name').value.trim();
+  const isFuryo = currentItemType === 'furyo';
+  const buyPrice = isFuryo ? 0 : (parseInt(document.getElementById('buy-price').value) || 0);
+  const sellEst = parseInt(document.getElementById('buy-sell-estimate').value) || 0;
+  const qty = parseInt(document.getElementById('buy-qty').value) || 1;
+  const date = document.getElementById('buy-date').value;
+  const place = isFuryo ? '' : document.getElementById('buy-place').value.trim();
+  const memo = document.getElementById('buy-memo').value.trim();
+  if (!name) { showToast('商品名を入力してください'); return; }
+  if (!isFuryo && !buyPrice) { showToast('仕入れ値を入力してください'); return; }
+  // qty分の商品を登録
+  for (let i = 0; i < qty; i++) {
+    items.push({
+      id: genId(),
+      name,
+      itemType: currentItemType, // 'sedori' | 'furyo'
+      buyPrice,
+      sellEstimate: sellEst,
+      buyDate: date || new Date().toISOString().slice(0, 10),
+      place,
+      memo,
+      status: 'stock', // stock | sold
+      sellPrice: 0,
+      sellDate: null,
+      profit: 0,
+      fee: 0
+    });
+  }
+  saveData();
+  // フォームリセット
+  ['buy-name','buy-price','buy-sell-estimate','buy-place','buy-memo'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('buy-qty').value = 1;
+  document.getElementById('profit-preview').querySelector('#pp-fee').textContent = '—';
+  document.getElementById('profit-preview').querySelector('#pp-profit').textContent = '—';
+  const label = isFuryo ? '不用品' : '仕入れ';
+  showToast(`✅ ${qty > 1 ? qty + '点の' : ''}${label}を登録しました！`);
+}
+
+// ===== 利益プレビュー（仕入れフォーム） =====
+function updateProfitPreview() {
+  const isFuryo = currentItemType === 'furyo';
+  const buyPrice = isFuryo ? 0 : (parseInt(document.getElementById('buy-price').value) || 0);
+  const sellEst = parseInt(document.getElementById('buy-sell-estimate').value) || 0;
+  if (!sellEst) {
+    document.getElementById('pp-fee').textContent = '—';
+    document.getElementById('pp-profit').textContent = '—';
+    if (!isFuryo) document.getElementById('pp-buy-val').textContent = '—';
+    return;
+  }
+  const fee = Math.round(sellEst * 0.1);
+  const profit = sellEst - fee - buyPrice;
+  document.getElementById('pp-fee').textContent = `-¥${fee.toLocaleString()}`;
+  if (!isFuryo) document.getElementById('pp-buy-val').textContent = `-¥${buyPrice.toLocaleString()}`;
+  const el = document.getElementById('pp-profit');
+  el.textContent = (profit >= 0 ? '+' : '') + `¥${profit.toLocaleString()}`;
+  el.className = profit >= 0 ? 'profit-pos' : 'profit-neg';
+}
+
+// ===== 在庫一覧 =====
+function setStockFilter(f, el) {
+  stockFilter = f;
+  document.querySelectorAll('#stock-filter-bar .filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderStock();
+}
+function renderStock() {
+  const list = document.getElementById('stock-list');
+  let filtered = items;
+  if (stockFilter === 'stock') filtered = items.filter(i => i.status === 'stock');
+  if (stockFilter === 'sold') filtered = items.filter(i => i.status === 'sold');
+  if (stockFilter === 'furyo') filtered = items.filter(i => i.itemType === 'furyo');
+  const emptyMsg = stockFilter === 'stock' ? '在庫はありません' : stockFilter === 'sold' ? '売済み商品はありません' : stockFilter === 'furyo' ? '不用品はありません' : '商品がありません';
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><p>${emptyMsg}</p></div>`;
+    return;
+  }
+  // 新しい順
+  const sorted = [...filtered].sort((a,b) => (b.buyDate||'').localeCompare(a.buyDate||''));
+  list.innerHTML = sorted.map(item => {
+    const isFuryo = item.itemType === 'furyo';
+    const borderColor = isFuryo ? '#9C27B0' : (item.status === 'sold' ? 'var(--success)' : 'var(--primary)');
+    return `
+    <div class="item-card ${item.status === 'sold' ? 'sold' : ''}" style="border-left-color:${borderColor}" onclick="openDetail('${item.id}')">
+      <div class="item-name">${esc(item.name)} ${item.status === 'sold' ? '✅' : ''}</div>
+      <div class="item-meta">
+        ${isFuryo ? '<span class="tag tag-furyo">🏠 不用品</span>' : `<span class="tag tag-buy">仕入 ¥${item.buyPrice.toLocaleString()}</span>`}
+        ${item.status === 'sold' ? `<span class="tag tag-sell">売値 ¥${item.sellPrice.toLocaleString()}</span>` : item.sellEstimate ? `<span class="tag tag-buy">予定 ¥${item.sellEstimate.toLocaleString()}</span>` : ''}
+        ${item.status === 'sold' ? (item.profit >= 0 ? `<span class="tag tag-profit">+¥${item.profit.toLocaleString()}</span>` : `<span class="tag tag-loss">¥${item.profit.toLocaleString()}</span>`) : ''}
+        <span class="tag tag-date">${item.buyDate}</span>
+        ${item.place ? `<span class="tag" style="background:#f0f0f0;color:#555">${esc(item.place)}</span>` : ''}
+      </div>
+      ${item.memo ? `<div class="item-memo">📝 ${esc(item.memo)}</div>` : ''}
+      ${item.status === 'stock' ? `<div class="item-actions" onclick="event.stopPropagation()"><button class="btn btn-success btn-sm" onclick="openSellModal('${item.id}')">💰 売れた！</button><button class="btn btn-outline btn-sm" onclick="openDetail('${item.id}')">詳細</button></div>` : `<div class="item-actions"><span style="font-size:11px;color:var(--text-sub)">売れた日: ${item.sellDate||'—'}</span></div>`}
+    </div>`;
+  }).join('');
+}
+
+// ===== 売上モーダル =====
+function openSellModal(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  sellTargetId = id;
+  document.getElementById('sell-price').value = item.sellEstimate || '';
+  document.getElementById('sell-shipping').value = '';
+  document.getElementById('sell-material').value = '';
+  document.getElementById('sell-date').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('shipping-method-label').textContent = '';
+  // タブをリセット（手入力に戻す）
+  setShipTab('manual', document.querySelector('.ship-tab:last-child'));
+  const isFuryo = item.itemType === 'furyo';
+  document.getElementById('sell-modal-info').innerHTML = `
+    <div class="sell-info-row"><span>商品名</span><strong>${esc(item.name)}</strong></div>
+    ${isFuryo ? '<div class="sell-info-row"><span>種別</span><strong>🏠 不用品</strong></div>' : `<div class="sell-info-row"><span>仕入れ値</span><strong>¥${item.buyPrice.toLocaleString()}</strong></div>`}
+    ${item.sellEstimate ? `<div class="sell-info-row"><span>予定売値</span><strong>¥${item.sellEstimate.toLocaleString()}</strong></div>` : ''}
+  `;
+  // 仕入れ値行の表示切替
+  document.getElementById('sp-buy-row').style.display = isFuryo ? 'none' : '';
+  document.getElementById('sell-modal').classList.add('show');
+  updateSellPreview();
+}
+function closeSellModal() {
+  document.getElementById('sell-modal').classList.remove('show');
+  sellTargetId = null;
+}
+function updateSellPreview() {
+  const item = items.find(i => i.id === sellTargetId);
+  if (!item) return;
+  const sellPrice = parseInt(document.getElementById('sell-price').value) || 0;
+  const shipping = parseInt(document.getElementById('sell-shipping').value) || 0;
+  const material = parseInt(document.getElementById('sell-material').value) || 0;
+  if (!sellPrice) {
+    ['sp-fee','sp-buy','sp-profit','sp-shipping','sp-material'].forEach(id => document.getElementById(id).textContent = '—');
+    document.getElementById('sp-ship-row').style.display = 'none';
+    document.getElementById('sp-mat-row').style.display = 'none';
+    return;
+  }
+  const isFuryo = item.itemType === 'furyo';
+  const fee = Math.round(sellPrice * 0.1);
+  const profit = sellPrice - fee - item.buyPrice - shipping - material;
+  document.getElementById('sp-fee').textContent = `-¥${fee.toLocaleString()}`;
+  if (!isFuryo) document.getElementById('sp-buy').textContent = `-¥${item.buyPrice.toLocaleString()}`;
+  // 送料行
+  if (shipping > 0) {
+    document.getElementById('sp-ship-row').style.display = '';
+    document.getElementById('sp-shipping').textContent = `-¥${shipping.toLocaleString()}`;
+  } else {
+    document.getElementById('sp-ship-row').style.display = 'none';
+  }
+  // 資材費行
+  if (material > 0) {
+    document.getElementById('sp-mat-row').style.display = '';
+    document.getElementById('sp-material').textContent = `-¥${material.toLocaleString()}`;
+  } else {
+    document.getElementById('sp-mat-row').style.display = 'none';
+  }
+  const el = document.getElementById('sp-profit');
+  el.textContent = (profit >= 0 ? '+' : '') + `¥${profit.toLocaleString()}`;
+  el.className = profit >= 0 ? 'profit-pos' : 'profit-neg';
+}
+function confirmSell() {
+  const item = items.find(i => i.id === sellTargetId);
+  if (!item) return;
+  const sellPrice = parseInt(document.getElementById('sell-price').value) || 0;
+  if (!sellPrice) { showToast('売値を入力してください'); return; }
+  const sellDate = document.getElementById('sell-date').value;
+  const shipping = parseInt(document.getElementById('sell-shipping').value) || 0;
+  const material = parseInt(document.getElementById('sell-material').value) || 0;
+  const fee = Math.round(sellPrice * 0.1);
+  const profit = sellPrice - fee - item.buyPrice - shipping - material;
+  item.status = 'sold';
+  item.sellPrice = sellPrice;
+  item.sellDate = sellDate || new Date().toISOString().slice(0, 10);
+  item.fee = fee;
+  item.shippingCost = shipping;
+  item.materialCost = material;
+  item.profit = profit;
+  saveData();
+  closeSellModal();
+  renderStock();
+  showToast(`✅ 売上を記録しました！ 利益: ${profit >= 0 ? '+' : ''}¥${profit.toLocaleString()}`);
+}
+
+// ===== 詳細モーダル =====
+function openDetail(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  detailTargetId = id;
+  const profit = item.profit;
+  document.getElementById('detail-content').innerHTML = `
+    <div class="sell-info">
+      <div class="sell-info-row"><span>商品名</span><strong>${esc(item.name)}</strong></div>
+      <div class="sell-info-row"><span>ステータス</span><strong>${item.status === 'sold' ? '✅ 売済み' : '📦 在庫あり'}</strong></div>
+      <div class="sell-info-row"><span>仕入れ値</span><strong>¥${item.buyPrice.toLocaleString()}</strong></div>
+      ${item.sellEstimate ? `<div class="sell-info-row"><span>予定売値</span><strong>¥${item.sellEstimate.toLocaleString()}</strong></div>` : ''}
+      <div class="sell-info-row"><span>仕入れ日</span><strong>${item.buyDate||'—'}</strong></div>
+      ${item.place ? `<div class="sell-info-row"><span>仕入れ場所</span><strong>${esc(item.place)}</strong></div>` : ''}
+      ${item.memo ? `<div class="sell-info-row"><span>メモ</span><strong>${esc(item.memo)}</strong></div>` : ''}
+      ${item.status === 'sold' ? `
+        <div style="border-top:1px dashed var(--border);margin:8px 0 6px;"></div>
+        <div class="sell-info-row"><span>売値</span><strong>¥${item.sellPrice.toLocaleString()}</strong></div>
+        <div class="sell-info-row"><span>手数料（10%）</span><strong style="color:var(--danger)">-¥${item.fee.toLocaleString()}</strong></div>
+        ${item.shippingCost > 0 ? `<div class="sell-info-row"><span>📦 送料</span><strong style="color:var(--danger)">-¥${item.shippingCost.toLocaleString()}</strong></div>` : ''}
+        ${item.materialCost > 0 ? `<div class="sell-info-row"><span>🗂️ 資材費</span><strong style="color:var(--danger)">-¥${item.materialCost.toLocaleString()}</strong></div>` : ''}
+        <div class="sell-info-row"><span>売れた日</span><strong>${item.sellDate||'—'}</strong></div>
+        <div class="sell-info-row" style="border-top:1px solid var(--border);padding-top:4px;margin-top:4px"><span style="font-weight:700">手取り利益</span><strong style="color:${profit>=0?'var(--success)':'var(--danger)'};font-size:15px">${profit>=0?'+':''}¥${profit.toLocaleString()}</strong></div>
+      ` : `<div style="margin-top:8px"><button class="btn btn-success" onclick="closeDetailModal();openSellModal('${item.id}')">💰 売れた！を記録する</button></div>`}
+    </div>
+  `;
+  document.getElementById('detail-modal').classList.add('show');
+}
+function closeDetailModal() {
+  document.getElementById('detail-modal').classList.remove('show');
+  detailTargetId = null;
+  hideDeleteConfirm();
+}
+function showDeleteConfirm() {
+  document.getElementById('delete-confirm-area').style.display = 'none';
+  document.getElementById('delete-confirm-panel').style.display = 'block';
+}
+function hideDeleteConfirm() {
+  document.getElementById('delete-confirm-area').style.display = 'block';
+  document.getElementById('delete-confirm-panel').style.display = 'none';
+}
+function deleteItem() {
+  items = items.filter(i => i.id !== detailTargetId);
+  saveData();
+  closeDetailModal();
+  renderAll();
+  showToast('🗑️ 削除しました');
+}
+
+// ===== ダッシュボード =====
+function renderDashboard() {
+  // 在庫数
+  const stockCount = items.filter(i => i.status === 'stock').length;
+  document.getElementById('dash-stock').textContent = stockCount;
+  // 今月の仕入れ・売上
+  const monthBuy = items.filter(i => isInCurrentMonth(i.buyDate));
+  const monthSold = items.filter(i => i.status === 'sold' && isInCurrentMonth(i.sellDate));
+  const buyTotal = monthBuy.reduce((s,i) => s + i.buyPrice, 0);
+  const sellTotal = monthSold.reduce((s,i) => s + i.sellPrice, 0);
+  const profitTotal = monthSold.reduce((s,i) => s + i.profit, 0);
+  const margin = sellTotal > 0 ? Math.round(profitTotal / sellTotal * 100) : 0;
+  document.getElementById('dash-buy').textContent = '¥' + buyTotal.toLocaleString();
+  document.getElementById('dash-sell').textContent = '¥' + sellTotal.toLocaleString();
+  const profitEl = document.getElementById('dash-profit');
+  profitEl.textContent = (profitTotal >= 0 ? '' : '') + '¥' + profitTotal.toLocaleString();
+  profitEl.style.color = profitTotal >= 0 ? 'var(--success)' : 'var(--danger)';
+  document.getElementById('dash-margin').textContent = margin + '%';
+  document.getElementById('month-display').textContent = monthLabel();
+  // 最近の売上
+  const recent = [...items].filter(i => i.status === 'sold').sort((a,b) => (b.sellDate||'').localeCompare(a.sellDate||'')).slice(0, 5);
+  const rList = document.getElementById('recent-sales-list');
+  if (!recent.length) {
+    rList.innerHTML = `<div style="color:var(--text-sub);text-align:center;padding:16px;font-size:13px">まだ売上がありません</div>`;
+  } else {
+    rList.innerHTML = recent.map(item => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+        <div>
+          <div style="font-size:13px;font-weight:600">${esc(item.name)}</div>
+          <div style="font-size:11px;color:var(--text-sub)">${item.sellDate} · ¥${item.sellPrice.toLocaleString()}</div>
+        </div>
+        <div style="font-weight:800;font-size:14px;color:${item.profit>=0?'var(--success)':'var(--danger)'}">${item.profit>=0?'+':''}¥${item.profit.toLocaleString()}</div>
+      </div>
+    `).join('');
+  }
+}
+
+// ===== 統計 =====
+function renderStats() {
+  document.getElementById('stats-month-display').textContent = monthLabel();
+  const monthBuy = items.filter(i => isInCurrentMonth(i.buyDate));
+  const monthSold = items.filter(i => i.status === 'sold' && isInCurrentMonth(i.sellDate));
+  document.getElementById('st-buy-count').textContent = monthBuy.length;
+  document.getElementById('st-sell-count').textContent = monthSold.length;
+  const buyTotal = monthBuy.reduce((s,i) => s + i.buyPrice, 0);
+  const sellTotal = monthSold.reduce((s,i) => s + i.sellPrice, 0);
+  const feeTotal = monthSold.reduce((s,i) => s + (i.fee||0), 0);
+  const shippingTotal = monthSold.reduce((s,i) => s + (i.shippingCost||0), 0);
+  const materialTotal = monthSold.reduce((s,i) => s + (i.materialCost||0), 0);
+  const profitTotal = monthSold.reduce((s,i) => s + i.profit, 0);
+  document.getElementById('st-buy-total').textContent = '¥' + buyTotal.toLocaleString();
+  document.getElementById('st-sell-total').textContent = '¥' + sellTotal.toLocaleString();
+  const totalCosts = feeTotal + shippingTotal + materialTotal;
+  document.getElementById('st-fee-total').textContent = '¥' + totalCosts.toLocaleString();
+  // 送料・資材費内訳
+  const extraEl = document.getElementById('st-fee-extra');
+  if (extraEl) {
+    let parts = [];
+    if (feeTotal > 0) parts.push(`手数料 ¥${feeTotal.toLocaleString()}`);
+    if (shippingTotal > 0) parts.push(`📦 送料 ¥${shippingTotal.toLocaleString()}`);
+    if (materialTotal > 0) parts.push(`🗂️ 資材 ¥${materialTotal.toLocaleString()}`);
+    extraEl.textContent = parts.join(' / ');
+  }
+  const pEl = document.getElementById('st-profit-total');
+  pEl.textContent = '¥' + profitTotal.toLocaleString();
+  pEl.style.color = profitTotal >= 0 ? 'var(--success)' : 'var(--danger)';
+  // Top商品
+  const top = [...monthSold].sort((a,b) => b.profit - a.profit).slice(0, 5);
+  const topEl = document.getElementById('stats-top-items');
+  if (!top.length) {
+    topEl.innerHTML = `<div style="color:var(--text-sub);text-align:center;padding:16px;font-size:13px">今月の売上データがありません</div>`;
+  } else {
+    topEl.innerHTML = top.map((item, idx) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:18px">${['🥇','🥈','🥉','4️⃣','5️⃣'][idx]}</span>
+          <div>
+            <div style="font-size:13px;font-weight:600">${esc(item.name)}</div>
+            <div style="font-size:11px;color:var(--text-sub)">仕入 ¥${item.buyPrice.toLocaleString()} → 売値 ¥${item.sellPrice.toLocaleString()}</div>
+          </div>
+        </div>
+        <div style="font-weight:800;font-size:14px;color:${item.profit>=0?'var(--success)':'var(--danger)'}">${item.profit>=0?'+':''}¥${item.profit.toLocaleString()}</div>
+      </div>
+    `).join('');
+  }
+}
+
+// ===== CSV出力 =====
+function exportData() {
+  if (!items.length) { showToast('データがありません'); return; }
+  const header = ['種別','商品名','仕入れ値','予定売値','仕入れ日','仕入れ場所','ステータス','売値','売れた日','手数料','送料','資材費','利益','メモ'];
+  const rows = items.map(i => [
+    i.itemType === 'furyo' ? '不用品' : 'せどり',
+    i.name, i.buyPrice, i.sellEstimate||'', i.buyDate||'', i.place||'',
+    i.status === 'sold' ? '売済み' : '在庫',
+    i.sellPrice||'', i.sellDate||'', i.fee||'', i.shippingCost||'', i.materialCost||'', i.profit||'', i.memo||''
+  ].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+  const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `せどり管理_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📤 CSVをダウンロードしました');
+}
+
+// ===== データ込みHTML書き出し =====
+function exportAsHTML() {
+  if (!items.length) { showToast('データがありません'); return; }
+  const dataJson = JSON.stringify(items);
+  const html = document.documentElement.outerHTML;
+  const marker = 'const PRELOADED_DATA = null; // __PRELOAD_MARKER__';
+  const replacement = `const PRELOADED_DATA = ${dataJson}; // __PRELOAD_MARKER__`;
+  if (!html.includes(marker)) { showToast('書き出しに失敗しました'); return; }
+  const output = html.replace(marker, replacement);
+  const blob = new Blob([output], { type: 'text/html;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `せどり管理_データ込み_${new Date().toISOString().slice(0,10)}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`📤 ${items.length}件のデータを書き出しました！`);
+}
+
+// ===== 全削除 =====
+function clearAllData() {
+  if (!confirm('すべてのデータを削除します。この操作は元に戻せません。\n本当によろしいですか？')) return;
+  items = [];
+  saveData();
+  renderAll();
+  showToast('🗑️ 全データを削除しました');
+}
+
+// ===== ユーティリティ =====
+function renderAll() {
+  renderDashboard();
+  renderStock();
+  renderStats();
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// モーダルオーバーレイクリックで閉じる
+document.getElementById('sell-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeSellModal();
+});
+document.getElementById('detail-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeDetailModal();
+});
+
+// ===== 初期化 =====
+loadData();
+// 今日の日付をデフォルトにセット
+document.getElementById('buy-date').value = new Date().toISOString().slice(0, 10);
+renderAll();
+</script>
+</body>
+</html>
